@@ -1,0 +1,309 @@
+
+openapi: 3.0.3
+info:
+  title: URL Shortener API
+  description: API сервісу скорочення посилань
+  version: 1.0.0
+security: []
+servers:
+  - url: http://localhost:8080
+    description: Local server
+
+tags:
+  - name: Links
+    description: Операції з короткими посиланнями
+  - name: System
+    description: Перевірка сервера
+
+paths:
+
+  /health:
+    get:
+      tags:
+        - System
+      summary: Перевірка працездатності сервера
+      responses:
+        '200':
+          description: Сервер і база даних доступні
+        '503':
+          description: База даних недоступна
+
+  /api/links:
+    post:
+      tags:
+        - Links
+      summary: Створення короткого посилання
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateLink'
+      responses:
+        '201':
+          description: Посилання створено
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Link'
+        '400':
+          description: Некоректні вхідні дані
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Alias уже зайнятий
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '415':
+          description: Непідтримуваний тип вмісту
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутрішня помилка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    get:
+      tags:
+        - Links
+      summary: Отримання всіх посилань
+      responses:
+        '200':
+          description: Список посилань
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Link'
+        '500':
+          description: Внутрішня помилка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/links/{code}:
+    parameters:
+      - name: code
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 3
+          maxLength: 32
+          pattern: '^[A-Za-z0-9_-]+$'
+
+    get:
+      tags:
+        - Links
+      summary: Отримання інформації про посилання
+      responses:
+        '200':
+          description: Інформація про посилання
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Link'
+        '400':
+          description: Некоректний код
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Посилання не знайдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутрішня помилка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    put:
+      tags:
+        - Links
+      summary: Зміна оригінальної адреси
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateLink'
+      responses:
+        '200':
+          description: Адресу оновлено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Link'
+        '400':
+          description: Некоректна адреса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Посилання не знайдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '415':
+          description: Непідтримуваний тип вмісту
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутрішня помилка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    delete:
+      tags:
+        - Links
+      summary: Видалення посилання
+      responses:
+        '204':
+          description: Посилання видалено
+        '400':
+          description: Некоректний код
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Посилання не знайдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутрішня помилка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /{code}:
+    get:
+      tags:
+        - Links
+      summary: Перехід за коротким посиланням
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '302':
+          description: Перенаправлення на оригінальну адресу
+          headers:
+            Location:
+              schema:
+                type: string
+                format: uri
+        '404':
+          description: Посилання не знайдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутрішня помилка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+components:
+  schemas:
+
+    CreateLink:
+      type: object
+      required:
+        - originalUrl
+      properties:
+        originalUrl:
+          type: string
+          format: uri
+          example: https://www.google.com
+        alias:
+          type: string
+          minLength: 3
+          maxLength: 32
+          pattern: '^[A-Za-z0-9_-]+$'
+          example: myGoogle
+
+    UpdateLink:
+      type: object
+      required:
+        - originalUrl
+      properties:
+        originalUrl:
+          type: string
+          format: uri
+          example: https://www.wikipedia.org
+
+    Link:
+      type: object
+      required:
+        - code
+        - originalUrl
+        - shortUrl
+        - createdAt
+        - clicks
+      properties:
+        code:
+          type: string
+          example: aB3xK9
+        originalUrl:
+          type: string
+          format: uri
+        shortUrl:
+          type: string
+          format: uri
+          example: http://localhost:8080/aB3xK9
+        createdAt:
+          type: string
+          format: date-time
+        clicks:
+          type: integer
+          format: int64
+          minimum: 0
+
+    Error:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: object
+          required:
+            - code
+            - message
+          properties:
+            code:
+              type: string
+            message:
+              type: string
