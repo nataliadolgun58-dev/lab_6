@@ -1,0 +1,39 @@
+1. Створення посилання:
+
+curl -i -X POST http://localhost:8080/api/links -H "Content-Type: application/json" -d "{\"originalUrl\":\"https://www.google.com\",\"alias\":\"google\"}"
+
+2. Отримання всіх посилань:
+
+curl -i http://localhost:8080/api/links
+
+3. Отримання одного посилання:
+
+curl -i http://localhost:8080/api/links/google
+
+4. Перенаправлення:
+
+curl -i http://localhost:8080/google
+
+5. Зміна адреси:
+
+curl -i -X PUT http://localhost:8080/api/links/google -H "Content-Type: application/json" -d "{\"originalUrl\":\"https://www.wikipedia.org\"}"
+
+6. Видалення:
+
+curl -i -X DELETE http://localhost:8080/api/links/google
+
+7. Перевірка неіснуючого посилання:
+
+curl -i http://localhost:8080/api/links/unknown
+
+8. Перевірка некоректної адреси:
+
+curl -i -X POST http://localhost:8080/api/links -H "Content-Type: application/json" -d "{\"originalUrl\":\"invalid-url\"}"
+
+9. Перевірка зайнятого alias:
+
+curl -i -X POST http://localhost:8080/api/links -H "Content-Type: application/json" -d "{\"originalUrl\":\"https://www.google.com\",\"alias\":\"google\"}"
+
+10. Перевірка відсутності Content-Type:
+
+curl -i -X POST http://localhost:8080/api/links -d "{\"originalUrl\":\"https://www.google.com\"}"
